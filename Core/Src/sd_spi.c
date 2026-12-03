@@ -166,10 +166,22 @@ void sd_spi_power(uint8_t on)
 
 uint8_t sd_spi_card_present(void)
 {
+    uint8_t CD = HAL_GPIO_ReadPin(GPIO_PORT_D, GPIO_PIN_8);
+    static uint32_t countCD = 0;
+    if (CD && countCD < 100){
+        countCD++; 
+    }
+    else if (CD! && countCD > 0){
+        countCD--;
+    }
+
     /* TODO(T11): read SD_CD (PD8). R141 pulls it up; check the TF PUSH socket
      * drawing (or measure with a meter) to find which level means "card in",
      * then return 1/0 accordingly. Until then we assume a card is present. */
-    return 1;
+    if (countCD > 100)
+        return 1;
+    else
+        return 0;
 }
 
 uint8_t sd_spi_is_ready(void)

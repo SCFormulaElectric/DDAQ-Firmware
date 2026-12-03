@@ -17,6 +17,13 @@
 #define DDAQ_FW_VERSION_MAJOR   0u
 #define DDAQ_FW_VERSION_MINOR   1u
 
+/* ---- Build mode --------------------------------------------------------- */
+/* 1 = bench hardware test (hw_test.c, see hw_test.h) instead of the logger.
+ * 0 = normal logger application (app.c). */
+#ifndef DDAQ_HW_TEST
+#define DDAQ_HW_TEST            1
+#endif
+
 /* ---- Sampling ----------------------------------------------------------- */
 #define DDAQ_SAMPLE_RATE_HZ     1000u   /* TIM6 update rate (170 MHz / 170 / 1000) */
 #define DDAQ_NUM_AI             8u      /* ADS8688 channels AI0..AI7              */

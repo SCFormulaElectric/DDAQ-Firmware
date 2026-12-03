@@ -29,6 +29,8 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "app.h"
+#include "ddaq_config.h"
+#include "hw_test.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -118,7 +120,11 @@ int main(void)
     Error_Handler();
   }
   /* USER CODE BEGIN 2 */
+#if DDAQ_HW_TEST
+  hw_test_init();
+#else
   app_init();
+#endif
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -128,7 +134,11 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+#if DDAQ_HW_TEST
+    hw_test_loop();
+#else
     app_loop();
+#endif
   }
   /* USER CODE END 3 */
 }
@@ -192,6 +202,19 @@ void Error_Handler(void)
   /* USER CODE BEGIN Error_Handler_Debug */
   /* User can add his own implementation to report the HAL error return state */
   __disable_irq();
+#if DDAQ_HW_TEST
+  /* Make a hang visible: fast-blink all three LEDs (PE0..PE2). This can run
+   * before MX_GPIO_Init(), e.g. when the 16 MHz HSE crystal does not start in
+   * SystemClock_Config(), so the pins are set up with bare registers. */
+  RCC->AHB2ENR |= RCC_AHB2ENR_GPIOEEN;
+  (void)RCC->AHB2ENR;
+  GPIOE->MODER = (GPIOE->MODER & ~0x3Fu) | 0x15u;   /* PE0..PE2 = outputs */
+  while (1)
+  {
+    GPIOE->ODR ^= (LED_CAN_Pin | LED_FAULT_Pin | LED_STAT_Pin);
+    for (volatile uint32_t i = 0; i < 400000u; i++) { }
+  }
+#endif
   while (1)
   {
   }

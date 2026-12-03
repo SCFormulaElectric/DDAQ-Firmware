@@ -164,24 +164,37 @@ void sd_spi_power(uint8_t on)
     HAL_GPIO_WritePin(SD_PWR_EN_N_GPIO_Port, SD_PWR_EN_N_Pin, on ? GPIO_PIN_RESET : GPIO_PIN_SET);
 }
 
+uint8_t sd_spi_card_detect_raw(void)
+{
+    return (HAL_GPIO_ReadPin(SD_CD_GPIO_Port, SD_CD_Pin) == GPIO_PIN_SET) ? 1u : 0u;
+}
+
 uint8_t sd_spi_card_present(void)
 {
-    uint8_t CD = HAL_GPIO_ReadPin(GPIO_PORT_D, GPIO_PIN_8);
-    static uint32_t countCD = 0;
-    if (CD && countCD < 100){
-        countCD++; 
-    }
-    else if (CD! && countCD > 0){
-        countCD--;
-    }
+    /* Debounced card detect: the pin must hold a new level for
+     * SD_CD_DEBOUNCE_MS before the reported state changes. The first call
+     * takes the pin level as-is so the start-up mount is not delayed.
+     * TODO(T11): confirm SD_CD_CARD_IN_LEVEL on the bench. The hardware test
+     * (hw_test.c) shows the raw PD8 level as hwt.sd_cd_pin; read it with and
+     * without a card. */
+    static uint8_t  initialised;
+    static uint8_t  present;
+    static uint32_t stable_since_ms;
 
-    /* TODO(T11): read SD_CD (PD8). R141 pulls it up; check the TF PUSH socket
-     * drawing (or measure with a meter) to find which level means "card in",
-     * then return 1/0 accordingly. Until then we assume a card is present. */
-    if (countCD > 100)
-        return 1;
-    else
-        return 0;
+    uint8_t  raw = (sd_spi_card_detect_raw() == SD_CD_CARD_IN_LEVEL) ? 1u : 0u;
+    uint32_t now = HAL_GetTick();
+
+    if (!initialised) {
+        present = raw;
+        stable_since_ms = now;
+        initialised = 1u;
+    } else if (raw == present) {
+        stable_since_ms = now;
+    } else if ((now - stable_since_ms) >= SD_CD_DEBOUNCE_MS) {
+        present = raw;
+        stable_since_ms = now;
+    }
+    return present;
 }
 
 uint8_t sd_spi_is_ready(void)

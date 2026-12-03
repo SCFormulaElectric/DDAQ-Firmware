@@ -40,7 +40,18 @@ uint32_t sd_spi_sector_count(void);
 /** Card power switch (Q7). Drive the SPI2 lines low before powering off (see T11). */
 void sd_spi_power(uint8_t on);
 
-/** TODO(T11): 1 when a card is in the socket (PD8). */
+/* Card detect (PD8, R141 pull-up). Level of PD8 with a card inserted:
+ * 0 = the socket switch pulls the pin to GND when a card is in (usual for
+ * push-push sockets). TODO(T11): confirm on the bench and change to 1 if needed. */
+#ifndef SD_CD_CARD_IN_LEVEL
+#define SD_CD_CARD_IN_LEVEL   0u
+#endif
+#define SD_CD_DEBOUNCE_MS     20u
+
+/** 1 when a card is in the socket (PD8, debounced). */
 uint8_t sd_spi_card_present(void);
+
+/** Raw PD8 level (0/1), no debounce or polarity applied. For bench testing. */
+uint8_t sd_spi_card_detect_raw(void);
 
 #endif /* SD_SPI_H */
